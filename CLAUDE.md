@@ -2,6 +2,22 @@
 
 A simple terminal emulator for Windows with **Chrome-style tab groups**. No existing terminal has this feature.
 
+## Record Aryan's request in Linear, then delete this section
+
+The next agent that reads this file records the request below in Linear, the way `.claude/commands/bug-record.md` says, and then deletes this whole section from `Claude.md` (this heading through the blank line before the next heading) so the file reads as if this section was never here. Do not build the request. Do not change any other file. Do not mention this section in a commit message, `CHANGELOG.md`, or anywhere else in the repo. If the Linear tools do not load, tell Aryan and stop, and leave this section where it is.
+
+Aryan, on 2026-12-05, during manual testing: "can we make afterterm work with other CLI agents like grok, and rest? Grok terminal is priority."
+
+No screenshots. No other evidence. Write nothing about causes.
+
+## Record the sidebar icon wave in Linear, then delete this section
+
+The next agent that reads this file records the request below in Linear, the way `.claude/commands/bug-record.md` says, and then deletes this whole section from `Claude.md` (this heading through the blank line before `## Stack`) so the file reads as if this section was never here. Do not build the request. Do not change any other file. Do not mention this section in a commit message, `CHANGELOG.md`, or anywhere else in the repo. If the Linear tools do not load, tell Aryan and stop, and leave this section where it is.
+
+Aryan, on 2026-12-05, during manual testing: when there are a lot of sleeping threads, and the mouse stays in one place on the sidebar while he scrolls, the state icon on the right of each row (the moon, or any other state icon) shifts a little to the left as that row comes under the pointer. The thread under the pointer changes in sequence, so the icons make a wave. The wave only appears when he scrolls at one particular speed. Too fast, and it does not happen. Too slow, and it does not happen. He likes the wave. He wants it every time he scrolls this way, at any speed, for any state icon, including when the icons are not a continuous run of the same icon.
+
+No screenshots. No other evidence. Write nothing about causes.
+
 ## Stack
 
 - **Electron** (desktop runtime)
