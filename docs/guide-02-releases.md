@@ -48,6 +48,7 @@ stranger." Mnemonic: **break it → X, add to it → Y, fix it → Z.**
 | `v0.20.2` | The Files button shows when a chat has only pasted images |
 | `v0.20.3` | A chat's header shows the new model right after `/model`; the usage card keeps its size when there is no breakdown |
 | `v0.20.4` | Show less in the sidebar always folds a project's threads |
+| `v0.23.1` | A finished turn shows as done while an agent still runs, toasts are easier to close, no lag after a chat downloads a large project |
 
 (`v0.1.0`–`v0.4.1` were backfilled onto the existing history; releases from `v0.5.0` on were cut with `npm run release`.)
 
