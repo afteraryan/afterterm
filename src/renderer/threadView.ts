@@ -231,7 +231,7 @@ export function chipText(state: ThreadState, port?: number): { text: string; tip
 // thread is quiet, so the row is left out just as the header chip is.
 export function statusText(tab: Pick<Tab, 'asleep' | 'notification' | 'port' | 'unread' | 'backgroundTasks'>): string | undefined {
   const state = threadState(tab);
-  if (doneWithBackground(tab)) return 'Done, tasks still running';
+  if (doneWithBackground(tab)) return 'Done, still running';
   if (state === 'quiet') return undefined;
   if (state === 'running' && tab.port !== undefined) return runningLabel(tab.port);
   return stateLabel(state);

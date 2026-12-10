@@ -586,7 +586,7 @@ console.log('\nthreadView: projectCounts\n');
   check('AFT-149: doneWithBackground is only a done with the flag', still.map(doneWithBackground).join() === 'true,false,false');
   check('AFT-149: an unread mark or sleep wins over it',
     !doneWithBackground(tab('d', { notification: 'done', backgroundTasks: true, unread: true })) && !doneWithBackground(tab('e', { asleep: true, notification: 'done', backgroundTasks: true })));
-  check('AFT-149: its status names both', statusText(still[0]) === 'Done, tasks still running' && statusText(still[1]) === 'Done');
+  check('AFT-149: its status names both', statusText(still[0]) === 'Done, still running' && statusText(still[1]) === 'Done');
   const mixed: ThreadState[] = ['needs-you', 'needs-you', 'working', 'running', 'done', 'quiet', 'asleep'];
   const c = stateCounts(mixed);
   check('needsYou counts only needs-you', c.needsYou === 2, show(c));
