@@ -4,7 +4,7 @@
 // wiring.
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { paletteResults } from '../../paletteView';
-import { threadName, threadKind, threadState } from '../../threadView';
+import { threadName, threadKind, threadState, doneWithBackground } from '../../threadView';
 import { relativeTime } from '../../homeView';
 import type { Group, Tab } from '../TabBar/types';
 import { FolderIcon, KindIcon, StateIcon } from '../Icons';
@@ -151,7 +151,7 @@ export function SearchPalette({ groups, tabs, onOpenProject, onOpenThread, onOpe
                   >
                     <KindIcon kind={kind} size={15} />
                     <span className="n">{threadName(tab)}</span>
-                    {state !== 'quiet' && <StateIcon state={state} size={15} />}
+                    {state !== 'quiet' && <StateIcon state={state} size={15} background={doneWithBackground(tab)} />}
                     <span className="m">{group ? group.label : 'General'}</span>
                   </button>
                 );

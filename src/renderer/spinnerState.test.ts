@@ -326,8 +326,8 @@ check('interrupt leaves background alone (it does not stop background work)', on
   const viewed = withBackground(onViewedTitle(onTitle('working', 'background', t, 1000), true), flag);
   check('turn ending with background tasks, viewed: background, not the spinner', viewed === 'background');
   const unseen = withBackground(onViewedTitle(onTitle('working', 'background', t, 1000), false), flag);
-  check('turn ending with background tasks, not viewed: background', unseen === 'background');
-  check('opening it leaves background (AFT-43)', !clearsWhenSeen(unseen));
+  check('turn ending with background tasks, not viewed: done (AFT-149)', unseen === 'done' && flag);
+  check('opening it leaves background (AFT-43)', clearsWhenSeen(unseen) && withBackground(undefined, flag) === 'background');
 }
 
 // ── The background work flag (plan-02, Fix 7) ───────────────────────────────
@@ -449,7 +449,11 @@ function thread() {
   const th = thread();
   th.title('working', 1000, false);
   th.title('background', 9000, false);
-  check('AFT-43: not in view, the ⏳ shows background', th.notif === 'background');
+  check('AFT-149: not in view, the ⏳ shows done, with the work still flagged', th.notif === 'done' && th.bg);
+  th.record('busy');
+  th.output(9500, 400);
+  th.tick(30_000);
+  check('AFT-149: the agent working on does not take the done away', th.notif === 'done' && th.bg);
   th.open();
   check('AFT-43: opening the chat keeps background', th.notif === 'background');
   th.tick(60_000);
@@ -516,6 +520,23 @@ function thread() {
   check('the agent\'s permission prompt shows needs-you', th.notif === 'attention' && th.bg);
   th.esc();
   check('declining it falls back to background', th.notif === 'background');
+}
+{
+  // The same prompt over a done nobody has seen yet (AFT-149), answered with Enter.
+  const th = thread();
+  th.title('working', 500, false);
+  th.title('background', 1000, false);
+  th.title('attention', 2000, false);
+  th.enter(3000);
+  check('Enter at an agent\'s prompt over an unseen done: the hourglass', th.notif === 'background' && th.bg);
+}
+{
+  // The Claude goes away before the done is seen: the hourglass goes, the done stays.
+  const th = thread();
+  th.record('busy');
+  th.title('background', 1000, false);
+  th.record(undefined);
+  check('AFT-149: the Claude going away keeps an unseen done', th.notif === 'done' && !th.bg);
 }
 {
   // AFT-42: a compaction cancelled with Esc, on a thread with and without background work.

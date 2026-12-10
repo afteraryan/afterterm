@@ -9,7 +9,7 @@ import React, { useRef } from 'react';
 import type { Tab, Group } from '../TabBar/types';
 import { FolderIcon, IconBell, KindIcon, StateIcon } from '../Icons';
 import { UpdateDialog } from '../UpdateDialog';
-import { statusText, threadKind, threadName, threadState } from '../../threadView';
+import { doneWithBackground, statusText, threadKind, threadName, threadState } from '../../threadView';
 import '../RestartToUpdate/RestartToUpdate.css';
 import './ArchiveDialog.css';
 
@@ -48,7 +48,7 @@ export function ArchiveDialog({ group, threads, onCancel, onConfirm }: ArchiveDi
                   <KindIcon kind={threadKind(t)} size={15} />
                   <span className="n">{threadName(t)}</span>
                   <span className={`w${status ? '' : ' quiet'}`}>
-                    {status && <StateIcon state={threadState(t)} size={14} />}
+                    {status && <StateIcon state={threadState(t)} size={14} background={doneWithBackground(t)} />}
                     {status ?? 'Awake'}
                   </span>
                 </div>

@@ -9,7 +9,7 @@ import {
   FolderIcon, IconChevL, IconSearch, IconExplorer, EditorLogo, KindIcon, StateIcon,
   IconBranch, IconWorktree,
 } from '../Icons';
-import { threadKind, threadState, threadName, kindWord } from '../../threadView';
+import { threadKind, threadState, threadName, kindWord, doneWithBackground } from '../../threadView';
 import { relativeTime, filterThreads, splitLiveAsleep } from '../../homeView';
 import { isResumable, historyTitleMatches } from '../../history';
 import { buildProjectMenu, ProjectActions } from '../../projectMenu';
@@ -248,7 +248,7 @@ export function ProjectPage({
                         )}
                       </div>
                     </div>
-                    {state !== 'quiet' && <StateIcon state={state} />}
+                    {state !== 'quiet' && <StateIcon state={state} background={doneWithBackground(t)} />}
                     <span className="t">{relativeTime(t.lastActiveAt, now)}</span>
                     <div className="acts">
                       <button

@@ -7,9 +7,10 @@ import {
   threadFolder, threadFolderTarget, insertNewThread, placeThread, projectLookChanges, applyProjectLook, threadKind, threadState, stateLabel, stateBreathes, displayTitle,
   threadName, automaticThreadName, nextCustomName, modelLabel, kindWord, runningLabel, statusText, chipText, localhostUrl, openLocalhostLabel,
   needsCloseConfirm, closeConfirmText, needsSleepConfirm, sleepConfirmText,
-  foldThreads, projectCounts, toastMessage,
+  foldThreads, projectCounts, pillCounts, doneWithBackground, toastMessage,
   initialScreen, nextActiveTabAfterArchive,
 } from './threadView.ts';
+import { countStates } from './attention.ts';
 import type { ThreadState } from './threadView.ts';
 import { wakePlan } from './sleepWake.ts';
 import type { Tab, Group, TabNotification } from './components/TabBar/types.ts';
@@ -579,45 +580,53 @@ console.log('\nthreadView: foldThreads\n');
 
 console.log('\nthreadView: projectCounts\n');
 {
+  const stateCounts = (states: ThreadState[]) => pillCounts(countStates(states));
+  const still = [tab('a', { notification: 'done', backgroundTasks: true }), tab('b', { notification: 'done' }), tab('c', { notification: 'background', backgroundTasks: true })];
+  check('AFT-149: a finished turn with work still running keeps the hourglass pill', projectCounts(still).background === 2, show(projectCounts(still)));
+  check('AFT-149: doneWithBackground is only a done with the flag', still.map(doneWithBackground).join() === 'true,false,false');
+  check('AFT-149: an unread mark or sleep wins over it',
+    !doneWithBackground(tab('d', { notification: 'done', backgroundTasks: true, unread: true })) && !doneWithBackground(tab('e', { asleep: true, notification: 'done', backgroundTasks: true })));
+  check('AFT-149: its status names both', statusText(still[0]) === 'Done, tasks still running' && statusText(still[1]) === 'Done');
   const mixed: ThreadState[] = ['needs-you', 'needs-you', 'working', 'running', 'done', 'quiet', 'asleep'];
-  const c = projectCounts(mixed);
+  const c = stateCounts(mixed);
   check('needsYou counts only needs-you', c.needsYou === 2, show(c));
   check('working and running are separate counts, not added together (Aryan, 2026-09-25)',
     c.working === 1 && c.running === 1, show(c));
-  const spinning = projectCounts(['working', 'background', 'running', 'running']);
+  const spinning = stateCounts(['working', 'background', 'running', 'running']);
   check('background is its own count, not under working (Aryan, 2026-09-25: the hourglass)',
     spinning.working === 1 && spinning.background === 1, show(spinning));
   check('background is zero when none', c.background === 0, show(c));
-  const bgOnly = projectCounts(['background', 'background', 'quiet']);
+  const bgOnly = stateCounts(['background', 'background', 'quiet']);
   check('a project with only background threads has no spinner pill',
     bgOnly.background === 2 && bgOnly.working === 0 && bgOnly.running === 0, show(bgOnly));
   check('only servers count under running (the play pill)', spinning.running === 2, show(spinning));
-  const chatOnly = projectCounts(['working', 'quiet']);
+  const chatOnly = stateCounts(['working', 'quiet']);
   check('a project with only a working chat has no play pill', chatOnly.running === 0 && chatOnly.working === 1, show(chatOnly));
-  const serverOnly = projectCounts(['running', 'asleep']);
+  const serverOnly = stateCounts(['running', 'asleep']);
   check('a project with only a server has no spinner pill', serverOnly.working === 0 && serverOnly.running === 1, show(serverOnly));
-  const none = projectCounts(['quiet', 'done', 'asleep']);
+  const none = stateCounts(['quiet', 'done', 'asleep']);
   check('all zero when nothing needs-you/working/running', none.needsYou === 0 && none.working === 0 && none.running === 0, show(none));
-  check('empty list is zero and zero', projectCounts([]).needsYou === 0 && projectCounts([]).running === 0);
+  check('empty list is zero and zero', stateCounts([]).needsYou === 0 && stateCounts([]).running === 0);
 
-  const withCompacting = projectCounts(['compacting', 'compacting', 'working']);
+  const withCompacting = stateCounts(['compacting', 'compacting', 'working']);
   check('compacting is its own count, not in working or running (Phase 8 handoff, Aryan)',
     withCompacting.compacting === 2 && withCompacting.working === 1 && withCompacting.running === 0, show(withCompacting));
   check('compacting is zero when none', c.compacting === 0);
 
-  const withUnread = projectCounts(['unread', 'needs-you', 'working']);
+  const withUnread = stateCounts(['unread', 'needs-you', 'working']);
   check('needsYou counts unread alongside needs-you (Phase 7, "waiting for you")',
     withUnread.needsYou === 2, show(withUnread));
   check('an asleep unread thread still counts as needsYou (via threadState, since asleep never wins over unread)',
-    projectCounts([threadState({ asleep: true, unread: true })]).needsYou === 1);
+    stateCounts([threadState({ asleep: true, unread: true })]).needsYou === 1);
 }
 
 console.log('\nthreadView: toastMessage\n');
 {
+  check('AFT-149: an agent still running is named', toastMessage('background', true) === 'Done, agent still running');
   const cases: [TabNotification, string][] = [
     ['attention', 'Needs permission'],
     ['done', 'Done'],
-    ['background', 'Background tasks running'],
+    ['background', 'Done, tasks still running'],
     ['compacting', 'Compacting context'],
     ['working', ''],
   ];

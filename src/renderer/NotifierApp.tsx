@@ -24,11 +24,13 @@ export interface NotifierToast {
 
 // The state icon and tint for each toast type, the same language as the
 // sidebar's StateIcon (Icons.tsx): amber bell for a permission prompt, green
-// check for done, and two neutral grey icons the sidebar does not need.
+// check for done, and a neutral grey icon for compacting. Background is a turn that
+// ended with work still running, so it is the green check too, with the hourglass at
+// the card's right end (AFT-149).
 const TYPE_META: Record<NotifType, { Icon: React.ComponentType<{ size?: number }>; rgb: string }> = {
   attention:  { Icon: IconBell,      rgb: '251, 191, 36' },
   done:       { Icon: IconCheck,     rgb: '74, 222, 128' },
-  background: { Icon: IconHourglass, rgb: '180, 180, 180' },
+  background: { Icon: IconCheck,     rgb: '74, 222, 128' },
   compacting: { Icon: IconCompact,   rgb: '180, 180, 180' },
 };
 
@@ -70,22 +72,27 @@ function ToastCard({ toast, onDismiss }: ToastCardProps) {
                 {isProjectIconId(toast.projectIcon)
                   ? <span style={{ color: toast.projectColor || 'var(--text3)', display: 'inline-flex' }}><ProjectIcon icon={toast.projectIcon} size={13} /></span>
                   : <IconFolder size={13} style={{ color: toast.projectColor || 'var(--text3)' }} />}
-                {toast.secondaryLabel}
+                <span className="notif-project-name">{toast.secondaryLabel}</span>
               </span>
-              {`· ${toast.message}`}
+              <span className="notif-message">{`· ${toast.message}`}</span>
             </>
           ) : (
             toast.message
           )}
         </span>
       </div>
-      <button
-        className="notif-dismiss"
-        onClick={e => { e.stopPropagation(); onDismiss(toast.id); }}
-        title="Dismiss"
-      >
-        <IconX size={15} />
-      </button>
+      <span className="notif-end">
+        {toast.type === 'background' && (
+          <span className="si bg notif-running"><IconHourglass size={16} /></span>
+        )}
+        <button
+          className="notif-dismiss"
+          onClick={e => { e.stopPropagation(); onDismiss(toast.id); }}
+          title="Dismiss"
+        >
+          <IconX size={15} />
+        </button>
+      </span>
     </div>
   );
 }

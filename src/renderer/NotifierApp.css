@@ -100,6 +100,38 @@ html, body, #root {
   align-items: center;
   gap: 5px;
   color: var(--text2);
+  min-width: 0;
+}
+
+/* A long project name gives way, so the message is always whole. */
+.notif-project svg,
+.notif-message {
+  flex: none;
+}
+
+.notif-project-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The card's right end: the hourglass of a turn that ended with work still running
+   (AFT-149), and the dismiss x in the same place while the pointer is on the card. */
+.notif-end {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.notif-end > * {
+  grid-area: 1 / 1;
+}
+
+.notif-running {
+  transition: opacity 140ms;
+}
+
+.notif-card:hover .notif-running {
+  opacity: 0;
 }
 
 .notif-dismiss {

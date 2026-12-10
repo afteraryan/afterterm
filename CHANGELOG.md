@@ -6,6 +6,9 @@ What changed for the person using afterterm, release by release. Each release li
 
 ### Fixed
 
+- **afterterm now tells you when Claude has finished its turn, even if an agent it started is still running.** The notification used to be a grey hourglass that said "Background tasks running", so the chat looked busy when it was waiting for you.
+  - The notification is now the green check and says "Done, agent still running", with a moving hourglass at its right end. For other background work, such as a dev server, it says "Done, tasks still running".
+  - In the sidebar the chat shows the green check with the hourglass beside it, and its project appears on the left rail as finished. Opening the chat clears the check; the hourglass stays until the work ends.
 - **A chat that cloned or installed a large project no longer makes afterterm lag or freeze.** Cloning a repository with `gh repo fork --clone` put every cloned file (5,489 of them) in the chat's Files list, and afterterm redrew that list many times a second while the chat was on screen, which froze it once for 15 seconds. Now a command that changes more than 200 files counts as a clone or install and stays out of the list, lists already saved are cleaned up the same way, and the Files list draws its rows only while it is open, at most the newest 300 per part with a count of the rest.
 
 ## 0.23.0 (2026-11-17)

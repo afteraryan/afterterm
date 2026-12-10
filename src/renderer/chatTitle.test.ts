@@ -3,7 +3,7 @@
 //   node src/renderer/chatTitle.test.ts
 // Exits 0 if all pass, 1 on any failure.
 
-import { CLAUDE_TITLE_GLYPH, claudeSummaryTitle, HOOK_TITLE_GLYPH, isHookTitle } from './chatTitle.ts';
+import { CLAUDE_TITLE_GLYPH, claudeSummaryTitle, HOOK_TITLE_GLYPH, isHookTitle, saysAgentRunning } from './chatTitle.ts';
 
 let pass = 0, fail = 0;
 function check(name: string, cond: boolean, detail = '') {
@@ -11,6 +11,14 @@ function check(name: string, cond: boolean, detail = '') {
   else { console.log(`  FAIL  ${name}${detail ? '  (' + detail + ')' : ''}`); fail++; }
 }
 const show = (v: unknown) => JSON.stringify(v);
+
+console.log('\nchatTitle: saysAgentRunning (AFT-149)\n');
+{
+  check('an agent title', saysAgentRunning('\u23F3 afterterm - agent (1 running)'));
+  check('a bg title is not', !saysAgentRunning('\u23F3 afterterm - bg (2 running)'));
+  check('a project called "agent" is not', !saysAgentRunning('\u23F3 my - agent - bg (1 running)'));
+  check('a done title is not', !saysAgentRunning('\u2705 agent - done'));
+}
 
 console.log('\nchatTitle: claudeSummaryTitle, idle glyph\n');
 {

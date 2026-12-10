@@ -22,7 +22,7 @@
 // level (load time); keep it that way when adding to either file.
 
 import type { Tab, Group } from './components/TabBar/types.ts';
-import { threadState } from './threadView.ts';
+import { threadState, doneWithBackground } from './threadView.ts';
 import type { ThreadState } from './threadView.ts';
 
 export interface AttentionCounts {
@@ -63,8 +63,12 @@ export function countStates(states: ThreadState[]): AttentionCounts {
   return counts;
 }
 
+// A turn that ended with background work still running counts as finished and as
+// background (AFT-149), as its row shows both icons.
 export function countTabs(tabs: Tab[]): AttentionCounts {
-  return countStates(tabs.map(threadState));
+  const counts = countStates(tabs.map(threadState));
+  counts.background += tabs.filter(doneWithBackground).length;
+  return counts;
 }
 
 // One entry per non-archived group, keyed by group id. An archived group is

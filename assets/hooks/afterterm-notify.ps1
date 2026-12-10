@@ -22,6 +22,8 @@ States (event -> title emitted):
   UserPromptSubmit                   -> "▶ <project> - working"          (spinner)
   Notification (permission_prompt)   -> "⚠ <project> - needs permission" (+ bell)
   Stop, background_tasks running > 0 -> "⏳ <project> - bg (N running)"
+                                        "⏳ <project> - agent (N running)" when one
+                                        of them is an agent (AFT-149)
                                         (an artifact's live-updates watch is not counted)
   Stop, nothing running              -> "✅ <project> - done"
   PreCompact                         -> "⚙ <project> - compacting"
@@ -203,7 +205,11 @@ switch ($event) {
         $total = $runningTasks.Count + $cronCount
 
         if ($total -gt 0) {
-            Emit-Title -Title "$E_HOUR $project - bg ($total running)"
+            # afterterm's toast says "agent still running" for an agent and "tasks
+            # still running" for the rest (a dev server, a monitor, a cron).
+            $agents = @($runningTasks | Where-Object { @('subagent', 'teammate', 'workflow') -contains $_.type })
+            $word = if ($agents.Count -gt 0) { 'agent' } else { 'bg' }
+            Emit-Title -Title "$E_HOUR $project - $word ($total running)"
         } else {
             Emit-Title -Title "$E_DONE $project - done"
         }

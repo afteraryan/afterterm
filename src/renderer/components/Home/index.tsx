@@ -9,7 +9,7 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Tab, Group } from '../TabBar/types';
 import { Menu, MenuItem } from '../Menu';
 import { FolderIcon, IconPage, IconPin, IconPinOn, IconPlus, StateIcon } from '../Icons';
-import { threadState, projectCounts } from '../../threadView';
+import { projectCounts } from '../../threadView';
 import { dateHeading, relativeTime, homeSections, homeTotals, lastHereLine, hasNoProjects } from '../../homeView';
 import { buildProjectMenu, ProjectActions } from '../../projectMenu';
 import type { EditorInfo } from '../../../editors';
@@ -157,7 +157,7 @@ export function Home({
   );
 
   const counterPills = (group: Group) => {
-    const counts = projectCounts(tabsOf(group.id).map(threadState));
+    const counts = projectCounts(tabsOf(group.id));
     return (
       <>
         {counts.needsYou > 0 && (

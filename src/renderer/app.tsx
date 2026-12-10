@@ -1202,7 +1202,7 @@ export function App() {
     panelRef.current?.revealProject(groupId);
   }, [clearThreadBadges]);
 
-  const handleNotification = useCallback((tabId: string, type: TabNotification | undefined, projectName: string) => {
+  const handleNotification = useCallback((tabId: string, type: TabNotification | undefined, projectName: string, agentRunning = false) => {
     // Route the title through the spinner state machine. An undecorated title (type
     // undefined) is a no-op here, `working` is cleared by output silence, not by a
     // plain title (see spinnerState.ts / docs/bugs.md), so it can't stop the spinner.
@@ -1223,9 +1223,8 @@ export function App() {
     // the toast below. A `done` that lands on the viewed thread has already been
     // seen, so it clears at once instead of waiting for the next activation (Aryan,
     // 2026-09-19). With the app behind another window it stays until the thread is
-    // looked at. A ⏳ stays either way since 2026-11-08: the background work it
-    // announced is still running (AFT-25, AFT-43), and the turn's spinner still
-    // stops, since the hourglass replaces it.
+    // looked at. A ⏳ is a done too (AFT-149), with its background work flagged: seen,
+    // it falls back to the hourglass, which stays while the work runs (AFT-25, AFT-43).
     const viewing = stateRef.current.activeTabId === tabId && document.hasFocus();
     applyNotif(tabId, cur, onViewedTitle(next, viewing), background);
 
@@ -1248,7 +1247,7 @@ export function App() {
       projectColor: group ? groupColors(group.color).border : undefined,
       projectIcon: group?.icon,
       projectId: group?.id,
-      message: toastMessage(type),
+      message: toastMessage(type, agentRunning),
     });
   }, [state.setTabNotification]);
 
@@ -1796,6 +1795,9 @@ export function App() {
       // quiet (undefined) clears it: the state is drawn from that flag since
       // 2026-11-08 (withBackground), so without it the next output chunk would undo
       // the state set here.
+      // For the harness: a hook title as the terminal would report it (toast included).
+      hookTitle: (tabId: string, type: TabNotification, agentRunning = false) =>
+        handleNotification(tabId, type, 'project', agentRunning),
       setNotification: (tabId: string, n: TabNotification | undefined) => {
         if (n === 'background') stateRef.current.setBackgroundTasks(tabId, true);
         else if (n === undefined) stateRef.current.setBackgroundTasks(tabId, false);
