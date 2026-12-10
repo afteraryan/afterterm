@@ -144,6 +144,11 @@ console.log('\nattention: railProjects\n');
     rail.some(g => g.id === 'C'));
   check('an archived project with a working thread never appears on the rail',
     !rail.some(g => g.id === 'I'));
+  check('AFT-149: a finished turn with work still running counts as finished and background, and is on the rail', (() => {
+    const t = [tab('x', { groupId: 'G', notification: 'done', backgroundTasks: true })];
+    return isDeepStrictEqualCounts(countTabs(t), { ...zero, finished: 1, background: 1 })
+      && railProjects(groups.filter(g => g.id === 'G'), t).length === 1;
+  })());
   check('a project with only background tasks is not on the rail',
     !rail.some(g => g.id === 'G'));
   check('a project with only a running server is not on the rail',

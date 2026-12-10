@@ -6,7 +6,7 @@
 import React from 'react';
 import { Tab, Group } from './TabBar/types';
 import { FolderIcon, StateIcon } from './Icons';
-import { threadName, threadState, statusText, modelLabel, kindWord } from '../threadView';
+import { threadName, threadState, statusText, modelLabel, kindWord, doneWithBackground } from '../threadView';
 import { relativeTime } from '../homeView';
 import './ThreadHoverCard.css';
 
@@ -45,7 +45,7 @@ export function ThreadHoverCard({ tab, group, anchor, now }: ThreadHoverCardProp
           <>
             <dt>Status</dt>
             <dd data-row="status" data-state={state} className="hc-status">
-              <StateIcon state={state} size={14} />
+              <StateIcon state={state} size={14} background={doneWithBackground(tab)} />
               <span className="hc-status-text">{status}</span>
             </dd>
           </>

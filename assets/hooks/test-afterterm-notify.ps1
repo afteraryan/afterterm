@@ -145,6 +145,22 @@ Assert-Title 'Stop (artifact watch + a cron) -> bg (1 running)' `
     "{`"hook_event_name`":`"Stop`",`"cwd`":`"$cwd`",`"background_tasks`":[$watchTask],`"session_crons`":[{`"id`":`"c1`"}]}" `
     "$E_HOUR afterterm - bg (1 running)"
 
+# 8e-8g. An agent among the running tasks is named in the title (AFT-149).
+$agentTask = "{`"id`":`"a1`",`"type`":`"subagent`",`"status`":`"running`",`"description`":`"Build the index`",`"agent_type`":`"general-purpose`"}"
+$agentDone = "{`"id`":`"a2`",`"type`":`"subagent`",`"status`":`"completed`",`"description`":`"Old agent`"}"
+
+Assert-Title 'Stop (a running agent) -> agent (1 running)' `
+    "{`"hook_event_name`":`"Stop`",`"cwd`":`"$cwd`",`"background_tasks`":[$agentTask]}" `
+    "$E_HOUR afterterm - agent (1 running)"
+
+Assert-Title 'Stop (an agent + a shell task) -> agent (2 running)' `
+    "{`"hook_event_name`":`"Stop`",`"cwd`":`"$cwd`",`"background_tasks`":[$shellTask,$agentTask]}" `
+    "$E_HOUR afterterm - agent (2 running)"
+
+Assert-Title 'Stop (a finished agent + a shell task) -> bg (1 running)' `
+    "{`"hook_event_name`":`"Stop`",`"cwd`":`"$cwd`",`"background_tasks`":[$agentDone,$shellTask]}" `
+    "$E_HOUR afterterm - bg (1 running)"
+
 # Only the artifact watch is left out: any other running monitor task still counts.
 Assert-Title 'Stop (some other running monitor) -> bg (1 running)' `
     "{`"hook_event_name`":`"Stop`",`"cwd`":`"$cwd`",`"background_tasks`":[{`"type`":`"monitor`",`"status`":`"running`",`"description`":`"tail the build log`"}]}" `

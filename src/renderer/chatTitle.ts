@@ -46,3 +46,10 @@ export const HOOK_TITLE_GLYPH = /^[▶✅⚠⏳⚙]\s*/u;
 export function isHookTitle(raw: string): boolean {
   return HOOK_TITLE_GLYPH.test(raw);
 }
+
+// True when the hook's ⏳ title says an agent is among the work still running
+// ("⏳ afterterm - agent (1 running)"), so the toast can name it (AFT-149). Any other
+// background work, and an older hook, says "bg".
+export function saysAgentRunning(raw: string): boolean {
+  return /^⏳.* - agent \(\d+ running\)$/u.test(raw);
+}

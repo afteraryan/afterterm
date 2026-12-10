@@ -9,7 +9,7 @@ import { EditorLogo, FolderIcon, IconBranch, IconModel, IconMore, IconTerm, Icon
 import { Menu } from '../Menu';
 import { buildHeaderMenu, HeaderMenuActions, ThreadMenuActions } from '../../threadMenu';
 import { FOLDER_MISSING_TIP } from '../../projectMenu';
-import { threadKind, threadName, threadState, modelLabel, chipText } from '../../threadView';
+import { threadKind, threadName, threadState, modelLabel, chipText, doneWithBackground } from '../../threadView';
 import { asleepLabel } from '../../sleepWake';
 import { FilesButton, FilesButtonProps } from '../FilesButton';
 import { LoopsIcon } from '../Loops/LoopIcons';
@@ -168,7 +168,7 @@ export function Header({ tab, group, groups, actions, projectExplorer, editor, n
         {files && <FilesButton {...files} />}
         {state !== 'quiet' && (
           <span className={`chip header-chip${chip.text ? '' : ' only'}`} data-tip={chip.tip} data-chip={state}>
-            <StateIcon state={state} />
+            <StateIcon state={state} background={doneWithBackground(tab)} />
             {chip.text}
           </span>
         )}

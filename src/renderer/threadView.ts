@@ -16,7 +16,7 @@
 import type { Tab, Group, TabNotification } from './components/TabBar/types.ts';
 import { CLAUDE_TITLE_GLYPH, HOOK_TITLE_GLYPH, claudeSummaryTitle } from './chatTitle.ts';
 import { modelDisplayName } from '../claude-transcript.ts';
-import { countStates } from './attention.ts';
+import { countStates, countTabs } from './attention.ts';
 import { isInside } from '../session-files.ts';
 
 export type ThreadKind = 'chat' | 'shell';
@@ -175,6 +175,13 @@ export function threadState(tab: Pick<Tab, 'asleep' | 'notification' | 'port' | 
   }
 }
 
+// Claude's turn has ended and nobody has looked yet, while an agent or another
+// background task runs on (AFT-149): drawn as the check with the hourglass beside it,
+// and counted under both.
+export function doneWithBackground(tab: Pick<Tab, 'asleep' | 'notification' | 'port' | 'unread' | 'backgroundTasks'>): boolean {
+  return threadState(tab) === 'done' && !!tab.backgroundTasks;
+}
+
 // Words for the header chip and the row's hover title. Quiet has no chip, so it is
 // the empty string, not a placeholder word.
 export function stateLabel(state: ThreadState): string {
@@ -222,8 +229,9 @@ export function chipText(state: ThreadState, port?: number): { text: string; tip
 // row's icon stands for, "Running on :5173" for a server, and no sleep age,
 // since the card's Last used row already says how long ago. Undefined when the
 // thread is quiet, so the row is left out just as the header chip is.
-export function statusText(tab: Pick<Tab, 'asleep' | 'notification' | 'port' | 'unread'>): string | undefined {
+export function statusText(tab: Pick<Tab, 'asleep' | 'notification' | 'port' | 'unread' | 'backgroundTasks'>): string | undefined {
   const state = threadState(tab);
+  if (doneWithBackground(tab)) return 'Done, still running';
   if (state === 'quiet') return undefined;
   if (state === 'running' && tab.port !== undefined) return runningLabel(tab.port);
   return stateLabel(state);
@@ -420,8 +428,9 @@ export function foldThreads<T extends { id: string }>(
 // turn ended with background tasks still running, the green play for threads
 // running a server. Working and servers used to be added together under the
 // play, and background under the spinner, so a finished turn read as a busy one.
-export function projectCounts(states: ThreadState[]): ProjectPillCounts {
-  return pillCounts(countStates(states));
+// A done thread with background work shows the hourglass too, so it counts there.
+export function projectCounts(tabs: Tab[]): ProjectPillCounts {
+  return pillCounts(countTabs(tabs));
 }
 
 export interface ProjectPillCounts {
@@ -444,12 +453,13 @@ export function pillCounts(counts: ReturnType<typeof countStates>): ProjectPillC
 
 // Toast wording per hook notification. Working never toasts (it is a silent,
 // in-progress state, surfaced only as the sidebar spinner), so it maps to the empty
-// string; the caller treats that as "no toast".
-export function toastMessage(type: TabNotification): string {
+// string; the caller treats that as "no toast". Background is a turn that ended with
+// work still running (AFT-149); `agent` is whether an agent is part of that work.
+export function toastMessage(type: TabNotification, agent = false): string {
   switch (type) {
     case 'attention': return 'Needs permission';
     case 'done': return 'Done';
-    case 'background': return 'Background tasks running';
+    case 'background': return agent ? 'Done, agent still running' : 'Done, tasks still running';
     case 'compacting': return 'Compacting context';
     case 'working': return '';
   }

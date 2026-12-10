@@ -2,11 +2,16 @@
 
 What changed for the person using afterterm, release by release. Each release lists what was added and changed by area, then what was fixed. Every fixed bug, with the PR it landed in, is also in `docs/bugs-fixed.md`. Code-level detail lives in the commit history, `docs/phases-01-projects-and-threads.md` and `CLAUDE.md`.
 
-## Unreleased
+## 0.23.1 (2026-12-10)
 
 ### Fixed
 
-- **A chat that cloned or installed a large project no longer makes afterterm lag or freeze.** Cloning a repository with `gh repo fork --clone` put every cloned file (5,489 of them) in the chat's Files list, and afterterm redrew that list many times a second while the chat was on screen, which froze it once for 15 seconds. Now a command that changes more than 200 files counts as a clone or install and stays out of the list, lists already saved are cleaned up the same way, and the Files list draws its rows only while it is open, at most the newest 300 per part with a count of the rest.
+- **A notification now says when Claude has finished its turn, even if an agent it started is still running in the background.** The chat used to look busy when it was waiting for a reply.
+  - The notification has a green check and says "Done, agent still running". A moving hourglass shows that the agent is still at work.
+  - The chat shows the same check and hourglass in the sidebar. Opening it clears the check, and the hourglass stays until the agent finishes.
+- **Notifications are easier to close.** The x is bigger and always visible, and a click anywhere at the right end of the notification closes it.
+- **afterterm no longer lags or freezes after a chat downloads a large project.** Every downloaded file used to go into the chat's list of edited files, sometimes thousands of them.
+  - A command that changes more than 200 files at once is now left out of that list.
 
 ## 0.23.0 (2026-11-17)
 

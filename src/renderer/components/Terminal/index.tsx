@@ -6,6 +6,7 @@ import { WebLinksAddon } from '@xterm/addon-web-links';
 import { SearchAddon, ISearchOptions } from '@xterm/addon-search';
 import '@xterm/xterm/css/xterm.css';
 import { TabNotification } from '../TabBar/types';
+import { saysAgentRunning } from '../../chatTitle';
 import { wakePlan, createOutcome } from '../../sleepWake';
 import { rendererAfterLoss } from '../../../window-recovery';
 import {
@@ -104,7 +105,7 @@ interface TerminalAreaProps {
   dropZone: PaneTarget | null;
   onTitleChange: (tabId: string, title: string) => void;
   onCwdChange: (tabId: string, cwd: string) => void;
-  onNotification: (tabId: string, type: TabNotification | undefined, projectName: string) => void;
+  onNotification: (tabId: string, type: TabNotification | undefined, projectName: string, agentRunning: boolean) => void;
   onUserInput: (tabId: string) => void;
   // Fires on Enter in the terminal. At a Claude Code permission prompt that is the
   // answer, so it is what ends needs-you (spinnerState.ts, onAnswer). Fired for
@@ -1014,7 +1015,7 @@ export const TerminalArea = forwardRef<TerminalAreaHandle, TerminalAreaProps>(fu
       term.onTitleChange((rawTitle) => {
         const notifType = detectNotification(rawTitle);
         const projectName = notifType ? extractProjectName(rawTitle) : rawTitle;
-        onNotificationRef.current(tabId, notifType, projectName);
+        onNotificationRef.current(tabId, notifType, projectName, saysAgentRunning(rawTitle));
 
         // NOTE: cwd is NOT captured from the title, cmd.exe sets its console title
         // to "C:\…\cmd.exe - <command>", which looks path-like but is garbage. CWD is

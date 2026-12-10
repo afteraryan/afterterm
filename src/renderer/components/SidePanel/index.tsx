@@ -13,6 +13,7 @@ import {
 import {
   threadKind, threadState, stateBreathes, threadName, foldThreads,
   projectCounts,
+  doneWithBackground,
 } from '../../threadView';
 import type { ProjectPillCounts } from '../../threadView';
 // Phase 8: the panel's groups (General, Pinned, Recent, Other), the in-place
@@ -133,7 +134,7 @@ function ThreadRow({
       <span className="n">{threadName(tab)}</span>
       {state === 'running' && <span className="prt">:{tab.port}</span>}
       {state !== 'running' && fadingPort && <span className="prt gone">:{lastPort.current}</span>}
-      {swap ? <span className="st swap"><StateIcon state={state} /></span> : <StateIcon state={state} />}
+      {swap ? <span className="st swap"><StateIcon state={state} /></span> : <StateIcon state={state} background={doneWithBackground(tab)} />}
       {!overlay && (
         <button
           className="xb"
@@ -839,7 +840,7 @@ export const SidePanel = forwardRef<SidePanelHandle, SidePanelProps>(function Si
   const renderProject = (entry: PanelEntry, isPinned: boolean) => {
     const { group, tabs: groupTabs } = entry;
     const expanded = !group.collapsed;
-    const counts = projectCounts(groupTabs.map(threadState));
+    const counts = projectCounts(groupTabs);
     const className = [
       'pjw',
       folding.has(group.id) ? 'shut' : '',
@@ -976,7 +977,7 @@ export const SidePanel = forwardRef<SidePanelHandle, SidePanelProps>(function Si
             <ProjectRow
               group={dragGroup}
               threadCount={n}
-              counts={projectCounts(tabs.filter(t => t.groupId === dragGroup.id).map(threadState))}
+              counts={projectCounts(tabs.filter(t => t.groupId === dragGroup.id))}
               pinned={dragGroup.pinned}
               onToggle={() => {}}
               onDoubleClick={() => {}}

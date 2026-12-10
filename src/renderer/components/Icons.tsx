@@ -619,12 +619,23 @@ import type { ThreadState, ThreadKind } from '../threadView';
 export interface StateIconProps {
   state: ThreadState;
   size?: number;
+  // Work still running behind a finished turn (doneWithBackground, AFT-149): the
+  // hourglass goes before the check.
+  background?: boolean;
 }
 
 // The single icon that drives the header chip, the right end of every thread
 // row, the project page lists and the project counters. Sheet A ("solid
 // glyphs") in docs/mockups/state-icons.html is final.
-export function StateIcon({ state, size = 15 }: StateIconProps) {
+export function StateIcon({ state, size = 15, background = false }: StateIconProps) {
+  if (background) {
+    return (
+      <span className="si-pair">
+        <StateIcon state="background" size={size} />
+        <StateIcon state={state} size={size} />
+      </span>
+    );
+  }
   switch (state) {
     case 'needs-you':
     case 'unread':

@@ -241,6 +241,8 @@ svg {
 .si.compact { color: var(--compact); }
 .si.bg { color: var(--text2); }
 .si.bg svg { animation: hourglass-flip 3s infinite; }
+/* The hourglass and the check of a finished turn with work still running. */
+.si-pair { display: inline-flex; align-items: center; gap: 8px; flex: none; }
 
 /* .spin: small loading spinner */
 .spin {

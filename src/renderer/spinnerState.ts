@@ -48,6 +48,12 @@
 // prompt, answered once the main loop's turn has ended, goes back to background
 // (onTitle's note, onAnswer).
 //
+// 2026-12-10 (AFT-149): a ⏳ is the end of Claude's turn, so it gives done, as ✅ does,
+// with the background work flag set beside it. It used to give background, which read
+// as "still busy", so Aryan did not notice it was the turn to reply. A done with the flag
+// is drawn as the check with the hourglass beside it (doneWithBackground in
+// threadView.ts); once seen, it falls back to background through withBackground.
+//
 // This is empirically grounded (scripts/spinner-harness): across pure-think, tool-
 // heavy, and mixed turns the PTY was never silent for more than ~450ms while Claude
 // worked; at idle it is silent indefinitely; at a permission/compaction pause it goes
@@ -91,7 +97,7 @@ export interface TabTiming {
   // one, a ⏳ or a ✅ (its Stop) closes it. Absent means closed.
   turnOpen?: boolean;
   // Set by a needs-you title that arrived with no turn open, while the thread had
-  // background work and was showing background (or quiet): the prompt is a background
+  // background work and was showing background, done or quiet: the prompt is a background
   // agent's, the main loop is idle, so answering it goes back to background
   // (onAnswer). Absent otherwise.
   attentionOverBackground?: boolean;
@@ -108,7 +114,7 @@ export function initTiming(now: number): TabTiming {
 //
 // `background` is the thread's background work flag after this title. A needs-you
 // title that lands while it is set, with no turn of the main loop open, and the thread
-// showing background (or quiet) is a background agent asking. That is noted on the
+// showing background, an unseen done or quiet is a background agent asking. That is noted on the
 // timing for onAnswer. The open turn matters (review 2 of PR #90): an ordinary turn's
 // own prompt also lands on background, because the record says waiting within a
 // second of a prompt while the hook's ⚠ comes some seconds later, and in between the
@@ -122,11 +128,12 @@ export function onTitle(current: Notif, titleNotif: Notif, timing: TabTiming, at
   if (titleNotif === 'attention') {
     if (current !== 'attention') {
       timing.attentionOverBackground = background && !timing.turnOpen
-        && (current === 'background' || current === undefined);
+        && (current === 'background' || current === 'done' || current === undefined);
     }
   } else if (titleNotif !== undefined) {
     delete timing.attentionOverBackground;
   }
+  if (titleNotif === 'background') return 'done';
   return titleNotif === undefined ? current : titleNotif;
 }
 
