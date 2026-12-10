@@ -81,18 +81,16 @@ function ToastCard({ toast, onDismiss }: ToastCardProps) {
           )}
         </span>
       </div>
-      <span className="notif-end">
-        {toast.type === 'background' && (
-          <span className="si bg notif-running"><IconHourglass size={16} /></span>
-        )}
-        <button
-          className="notif-dismiss"
-          onClick={e => { e.stopPropagation(); onDismiss(toast.id); }}
-          title="Dismiss"
-        >
-          <IconX size={15} />
-        </button>
-      </span>
+      {toast.type === 'background' && (
+        <span className="si bg notif-running"><IconHourglass size={16} /></span>
+      )}
+      <button
+        className="notif-dismiss"
+        onClick={e => { e.stopPropagation(); onDismiss(toast.id); }}
+        aria-label="Close"
+      >
+        <span><IconX size={20} /></span>
+      </button>
     </div>
   );
 }

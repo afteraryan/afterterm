@@ -49,10 +49,14 @@ svg{display:block;flex:none}
 .hd{height:56px;display:flex;align-items:center;gap:8px;padding:0 6px;font-weight:500}
 .chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:var(--hover);color:var(--text2);font-size:13px;font-weight:400;white-space:nowrap;flex:none}
 .term{flex:1;border-radius:14px;background:var(--pane);padding:14px;font:12.5px/1.6 'Cascadia Code',Consolas,monospace;color:var(--text2)}
-.toast{position:absolute;right:14px;bottom:14px;width:316px;max-width:calc(100% - 28px);display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--hover);box-shadow:0 2px 6px rgba(0,0,0,.35),0 4px 7px rgba(0,0,0,.25);animation:in 220ms var(--ease)}
+.toast{cursor:pointer;position:absolute;right:14px;bottom:14px;width:316px;max-width:calc(100% - 28px);display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--hover);box-shadow:0 2px 6px rgba(0,0,0,.35),0 4px 7px rgba(0,0,0,.25);animation:in 220ms var(--ease)}
 .toast:hover{background:var(--hover2)}
 .ts{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:#424242;color:var(--text2)}
 .ts.g{background:#33473a;color:var(--live)}
+.x{align-self:stretch;width:52px;margin:-12px -14px -12px -8px;display:grid;place-items:center;color:var(--text2);flex:none}
+.x span{width:36px;height:36px;border-radius:10px;display:grid;place-items:center}
+.x:hover span{background:#505050;color:var(--text)}
+#new .toast{width:396px}
 .tb{display:flex;flex-direction:column;gap:2px;flex:1}
 .tb b{font-weight:500;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tb small{font-size:12.5px;color:var(--text3);display:flex;align-items:center;gap:5px;white-space:nowrap}
@@ -105,7 +109,7 @@ function app(isNew,step){
   </div>
   <div class="body"><div class="hd"><span class="n">${open?NAME:'Fix the login page'}</span>${open?`<span class="chip">${bg()}Background tasks</span>`:''}</div>
   <div class="term">${open?'An agent is building the index. Which photos should search cover?':'&gt;'}</div></div>
-  ${open?'':`<button class="toast" data-open="chat"><span class="ts ${done?'g':''}">${svg(done?CHECK:GLASS,17)}</span><span class="tb"><b>${NAME}</b><small><span class="pc">${svg(FOLDER,13)}</span><i>Photos</i>· ${msg}</small></span>${done&&running?bg(16):''}</button>`}`;
+  ${open?'':`<div class="toast" data-open="chat"><span class="ts ${done?'g':''}">${svg(done?CHECK:GLASS,17)}</span><span class="tb"><b>${NAME}</b><small><span class="pc">${svg(FOLDER,13)}</span><i>Photos</i>· ${msg}</small></span>${done&&running?bg(16):''}${isNew?`<button class="x" aria-label="Close"><span>${svg('<path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',20)}</span></button>`:''}</div>`}`;
 }
 function show(step){
   for(const b of document.querySelectorAll('#steps button'))b.setAttribute('aria-pressed',b.dataset.s===step);
@@ -113,7 +117,7 @@ function show(step){
   document.getElementById('new').innerHTML=app(true,step);
 }
 document.getElementById('steps').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.s)});
-for(const id of ['today','new'])document.getElementById(id).addEventListener('click',e=>{if(e.target.closest('[data-open=chat]'))show('open')});
+for(const id of ['today','new'])document.getElementById(id).addEventListener('click',e=>{if(e.target.closest('.x'))e.target.closest('.toast').remove();else if(e.target.closest('[data-open=chat]'))show('open')});
 const start=location.hash.slice(1);
 show(['ended','open','finished'].includes(start)?start:'ended');
 }

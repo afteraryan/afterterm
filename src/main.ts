@@ -1153,7 +1153,7 @@ function pushSetupToast() {
   }
 }
 
-const NOTIFIER_WIDTH = 340;   // fixed column width; height is content-driven
+const NOTIFIER_WIDTH = 420;   // fixed column width; height is content-driven
 const NOTIFIER_MARGIN = 12;   // gap from the screen's bottom-right corner
 
 // The last toast-stack height the renderer reported, so the overlay can be

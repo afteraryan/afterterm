@@ -114,44 +114,31 @@ html, body, #root {
   text-overflow: ellipsis;
 }
 
-/* The card's right end: the hourglass of a turn that ended with work still running
-   (AFT-149), and the dismiss x in the same place while the pointer is on the card. */
-.notif-end {
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-
-.notif-end > * {
-  grid-area: 1 / 1;
-}
-
-.notif-running {
-  transition: opacity 140ms;
-}
-
-.notif-card:hover .notif-running {
-  opacity: 0;
-}
-
+/* The close button (AFT-152): always visible, and the card's whole right end, out to
+   its top, bottom and right edges (the negative margins undo the card's padding), so
+   a click near the x closes the toast instead of opening the thread. The hourglass of
+   a turn that ended with work still running (AFT-149) sits before it. */
 .notif-dismiss {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  align-self: stretch;
+  width: 52px;
+  margin: -12px -12px -12px -8px;
   display: grid;
   place-items: center;
-  color: var(--text3);
+  color: var(--text2);
   flex: none;
-  opacity: 0;
-  transition: opacity 140ms, background 140ms;
   -webkit-app-region: no-drag;
 }
 
-.notif-card:hover .notif-dismiss {
-  opacity: 1;
+.notif-dismiss > span {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  transition: background 140ms, color 140ms;
 }
 
-.notif-dismiss:hover {
-  background: var(--hover2);
+.notif-dismiss:hover > span {
+  background: #505050;
   color: var(--text);
 }
