@@ -7,6 +7,8 @@ A terminal emulator for Windows built around **projects and threads**, not tabs:
 > ⚡ afterterm is **vibe coded** — built almost entirely through AI pair-programming
 > (Claude Code). Expect that character: fast-moving, pragmatic, occasionally rough.
 
+Made by [Aryan Saxena](https://www.afteraryan.com/?utm_source=github&utm_campaign=afterterm).
+
 <!--
   Screenshot: drop an image at docs/screenshot.png (and optionally a docs/tab-groups.gif).
   A shot showing Home with a few pinned project cards, or the workspace with the rail and
