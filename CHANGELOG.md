@@ -2,6 +2,12 @@
 
 What changed for the person using afterterm, release by release. Each release lists what was added and changed by area, then what was fixed. Every fixed bug, with the PR it landed in, is also in `docs/bugs-fixed.md`. Code-level detail lives in the commit history, `docs/phases-01-projects-and-threads.md` and `CLAUDE.md`.
 
+## Unreleased
+
+### Fixed
+
+- **The usage card shows the current session and the week's limit again.** Claude Code changed how it writes these two lines, so the card showed only the Fable limit.
+
 ## 0.23.1 (2026-12-10)
 
 ### Fixed

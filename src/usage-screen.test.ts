@@ -91,6 +91,29 @@ console.log('\nusage-screen: limits\n');
   check('the session total block is not mistaken for a limit', !p.limits.some((l) => l.label === 'Session'));
 }
 
+console.log('\nusage-screen: limits with notes after the title and the reset time (Claude Code 2.1.356)\n');
+{
+  const p = parseUsageScreen([
+    '  Current session · 2x',
+    '  ████████████████████████▌▌              ┃          51% used',
+    '  Resets 5:10am (Asia/Kolkata) · 4h 5m of 5h',
+    '',
+    '  Current week (all models) · Up to 2x',
+    '  █████████████████     ┃                            34% used',
+    '  Resets Dec 26, 11:30pm (Asia/Kolkata) · day 4 of 7',
+    '  Up to 2x usage until Jan 3, 4pm PT · Terms apply: clau.de/2x-terms',
+    '',
+    '  Current week (Fable)',
+    '  ███                   ┃                            6% used',
+    '  Resets Dec 26, 11:30pm (Asia/Kolkata)',
+  ]);
+  check('all three limits are read, without the notes', show(p.limits) === show([
+    { id: 'session', label: 'Current session', percent: 51, reset: 'Resets at 5:10 AM' },
+    { id: 'week', label: 'This week', percent: 34, reset: 'Resets Dec 26, 11:30 PM' },
+    { id: 'week-fable', label: 'This week, Fable', percent: 6, reset: 'Resets Dec 26, 11:30 PM' },
+  ]), show(p.limits));
+}
+
 console.log('\nusage-screen: the breakdown while it scans\n');
 {
   const p = parseUsageScreen(SCANNING);

@@ -53,6 +53,14 @@ export type UsageState = {
 
 const GROUP_TITLES =['Skills', 'Subagents', 'MCP servers'] as const;
 
+/**
+ * Claude Code adds notes after a limit's title and its reset time, each behind a dot: 'Current session · 2x',
+ * 'Resets 5:10am (Asia/Kolkata) · 4h 5m of 5h' (seen in 2.1.356, AFT-165). The card shows neither, so they go.
+ */
+function withoutNote(s: string): string {
+  return s.replace(/\s+·\s.*$/, '').trim();
+}
+
 /** '3:20am' to '3:20 AM'. Anything else is returned as it came. */
 function tidyTime(s: string): string {
   return s.replace(/(\d{1,2}:\d{2})\s*([ap])m\b/gi, (_m, t: string, ap: string) => `${t} ${ap.toUpperCase()}M`);
@@ -63,7 +71,7 @@ function tidyTime(s: string): string {
  * becomes 'Resets Nov 14, 11:30 PM'. The time zone is the user's own, so it is dropped.
  */
 export function formatReset(raw: string): string {
-  const rest = raw.replace(/^Resets\s+/i, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+  const rest = withoutNote(raw).replace(/^Resets\s+/i, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
   const tidy = tidyTime(rest);
   const timeOnly = /^\d{1,2}:\d{2}\s?[AP]M$/.test(tidy);
   return timeOnly ? `Resets at ${tidy}` : `Resets ${tidy}`;
@@ -93,7 +101,7 @@ export function parseUsageScreen(rows: readonly string[]): ParsedUsage {
 
   // limits: a title line, then a bar line ending '<n>% used', then a 'Resets ...' line
   for (let i = 0; i < lines.length; i++) {
-    const key = limitFor(lines[i].trim());
+    const key = limitFor(withoutNote(lines[i]));
     if (!key) continue;
     let percent: number | null = null;
     let reset: string | null = null;
