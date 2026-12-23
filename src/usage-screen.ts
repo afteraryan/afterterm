@@ -11,26 +11,43 @@
 // says "Scanning local sessions…" until it is ready. Both are parsed from whatever is on screen,
 // so the caller can show the limits first.
 
+// The card shows what Claude Code shows, in its own words (Aryan, 2026-12-23, AFT-165). The parser
+// knows the shape of the screen (blocks of lines, a line ending '51% used', a list under '% of
+// usage'), never the wording, so a renamed limit, a new note or a new block still reaches the card.
+
 export type UsageLimit = {
-  /** Stable key: 'session', 'week', or 'week-<model>' (for example 'week-fable'). */
+  /** Stable key made from the title: 'current-session', 'current-week-all-models'. */
   id: string;
-  /** What the card shows: 'Current session', 'This week', 'This week, Fable'. */
-  label: string;
+  /** The title: 'Current session'. */
+  title: string;
+  /** What Claude Code writes after the title: '2x', 'Up to 2x'. Null when nothing. */
+  tag: string | null;
   /** 0 to 100, how much is used. */
   percent: number;
-  /** What the card shows: 'Resets at 3:20 AM' or 'Resets Nov 14, 11:30 PM'. */
-  reset: string;
+  /** Where the ┃ stands on the bar, 0 to 100: how much of the limit's time has passed. Null when not drawn. */
+  marker: number | null;
+  /** The lines under the bar: 'Resets 5:10am (Asia/Kolkata) · 4h 5m of 5h', then any others. */
+  lines: string[];
 };
 
+/** A block of text with no bar, such as an offer or the usage credits. */
+export type UsageNotice = { title: string; lines: string[] };
+
 export type UsageTip = { percent: number; text: string };
-export type UsageGroup = {
-  title: 'Skills' | 'Subagents' | 'MCP servers';
-  items: { name: string; percent: number }[];
+export type UsageGroup = { title: string; items: { name: string; percent: number }[] };
+export type UsageBreakdown = {
+  title: string;
+  /** The lines between the title and the first tip: 'Last 24h · shares overlap'. */
+  lines: string[];
+  tips: UsageTip[];
+  groups: UsageGroup[];
 };
-export type UsageBreakdown = { tips: UsageTip[]; groups: UsageGroup[] };
 
 export type ParsedUsage = {
   limits: UsageLimit[];
+  /** Blocks above the limits (an offer) and after the breakdown (the usage credits). */
+  above: UsageNotice[];
+  below: UsageNotice[];
   /** Null until the breakdown has finished scanning (or when the screen has none). */
   breakdown: UsageBreakdown | null;
   /** True while the screen still says "Scanning local sessions". */
@@ -51,100 +68,110 @@ export type UsageState = {
   error: UsageError | null;
 };
 
-const GROUP_TITLES =['Skills', 'Subagents', 'MCP servers'] as const;
+const USED = /(\d{1,3})%\s+used\s*$/;
+const GROUP_HEAD = /^(.+?)\s{2,}% of usage$/i;
+const BREAKDOWN_HEAD = /^What's contributing\b/i;
+/** The row of keys at the bottom of the screen ('d to day · w to week', 'Esc to cancel'). */
+const KEYS = /\besc to \w+|^d to (show )?day\b/i;
+/** A line Claude Code wrapped is nearly as wide as the screen (110 columns, less its margins). */
+const WRAP_AT = 106;
 
-/**
- * Claude Code adds notes after a limit's title and its reset time, each behind a dot: 'Current session · 2x',
- * 'Resets 5:10am (Asia/Kolkata) · 4h 5m of 5h' (seen in 2.1.356, AFT-165). The card shows neither, so they go.
- */
-function withoutNote(s: string): string {
-  return s.replace(/\s+·\s.*$/, '').trim();
+/** Joins a line that was wrapped at the edge of the screen to the one before it. */
+function unwrap(rows: readonly string[]): string[] {
+  const out: string[] = [];
+  let width = 0;
+  for (const raw of rows) {
+    const t = raw.trim();
+    const word = t.split(/\s/, 1)[0];
+    if (out.length > 0 && width + 1 + word.length > WRAP_AT) out[out.length - 1] += ' ' + t;
+    else out.push(t);
+    width = raw.length;
+  }
+  return out;
 }
 
-/** '3:20am' to '3:20 AM'. Anything else is returned as it came. */
-function tidyTime(s: string): string {
-  return s.replace(/(\d{1,2}:\d{2})\s*([ap])m\b/gi, (_m, t: string, ap: string) => `${t} ${ap.toUpperCase()}M`);
+/** The screen's rows split at the blank ones. Rows of drawing only (no letter or digit) count as blank. */
+function toBlocks(lines: readonly string[]): string[][] {
+  const out: string[][] = [];
+  let current: string[] = [];
+  for (const l of lines) {
+    if (/[\p{L}\p{N}]/u.test(l)) { current.push(l); continue; }
+    if (current.length > 0) out.push(current);
+    current = [];
+  }
+  if (current.length > 0) out.push(current);
+  return out;
 }
 
-/**
- * 'Resets 3:20am (Asia/Kolkata)' becomes 'Resets at 3:20 AM'; 'Resets Nov 14, 11:30pm (Asia/Kolkata)'
- * becomes 'Resets Nov 14, 11:30 PM'. The time zone is the user's own, so it is dropped.
- */
-export function formatReset(raw: string): string {
-  const rest = withoutNote(raw).replace(/^Resets\s+/i, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
-  const tidy = tidyTime(rest);
-  const timeOnly = /^\d{1,2}:\d{2}\s?[AP]M$/.test(tidy);
-  return timeOnly ? `Resets at ${tidy}` : `Resets ${tidy}`;
+function toLimit(block: readonly string[]): UsageLimit | null {
+  const at = block.findIndex((l) => USED.test(l));
+  if (at < 1) return null;
+  const bar = block[at];
+  const [title, ...tag] = block[at - 1].trim().split(/\s+·\s+/);
+  const start = bar.search(/\S/);
+  const end = bar.search(/\d{1,3}%\s+used\s*$/) - 1; // the bar, then one space, then the number
+  const mark = bar.indexOf('┃');
+  return {
+    id: title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+    title,
+    tag: tag.length > 0 ? tag.join(' · ') : null,
+    percent: Math.min(100, Number(USED.exec(bar)![1])),
+    marker: mark > start && end > start ? Math.round(((mark - start) / (end - start)) * 100) : null,
+    lines: unwrap(block.slice(at + 1)),
+  };
 }
 
-function limitFor(title: string): { id: string; label: string } | null {
-  if (/^Current session$/i.test(title)) return { id: 'session', label: 'Current session' };
-  const week = /^Current week\s*\((.+)\)$/i.exec(title);
-  if (!week) return null;
-  const who = week[1].trim();
-  if (/^all models$/i.test(who)) return { id: 'week', label: 'This week' };
-  return { id: 'week-' + who.toLowerCase().replace(/[^a-z0-9]+/g, '-'), label: `This week, ${who}` };
-}
-
-/** A tip's text as the card shows it: no folder paths, commas where Claude Code puts a dot. */
-function tidyTip(s: string): string {
-  return s
-    .replace(/[A-Za-z]:\\(?:[^\\\s·]+\\)*([^\\\s·]+)/g, '$1')
-    .replace(/\s+·\s+/g, ', ')
-    .replace(/\s+/g, ' ')
-    .trim();
+function toNotice(block: readonly string[]): UsageNotice {
+  const [title, ...lines] = unwrap(block);
+  return { title, lines };
 }
 
 export function parseUsageScreen(rows: readonly string[]): ParsedUsage {
-  const lines = rows.map((r) => r.replace(/\s+$/, ''));
-  const out: ParsedUsage = { limits: [], breakdown: null, scanning: false };
+  const all = rows.map((r) => r.replace(/\s+$/, ''));
+  const out: ParsedUsage = { limits: [], above: [], below: [], breakdown: null, scanning: false };
 
-  // limits: a title line, then a bar line ending '<n>% used', then a 'Resets ...' line
-  for (let i = 0; i < lines.length; i++) {
-    const key = limitFor(withoutNote(lines[i]));
-    if (!key) continue;
-    let percent: number | null = null;
-    let reset: string | null = null;
-    for (let j = i + 1; j < Math.min(lines.length, i + 4); j++) {
-      const t = lines[j].trim();
-      if (!t) continue;
-      const p = /(\d{1,3})%\s+used\s*$/.exec(t);
-      if (p && percent === null) { percent = Math.min(100, Number(p[1])); continue; }
-      if (/^Resets\s/i.test(t)) { reset = formatReset(t); break; }
-    }
-    if (percent !== null && reset !== null && !out.limits.some((l) => l.id === key.id)) {
-      out.limits.push({ ...key, percent, reset });
-    }
+  // Only what is under the row of tabs belongs to /usage. Without it (a screen still being drawn)
+  // the limits are read but no other text is, so the prompt is never taken for a notice.
+  const tabs = all.findIndex((l) => /^\s*Settings\s+Status\b/.test(l));
+  const lines = all.slice(tabs + 1).filter((l) => !KEYS.test(l.trim()));
+  const head = lines.findIndex((l) => BREAKDOWN_HEAD.test(l.trim()));
+
+  for (const block of toBlocks(head < 0 ? lines : lines.slice(0, head))) {
+    const limit = toLimit(block);
+    if (limit) { if (!out.limits.some((l) => l.id === limit.id)) out.limits.push(limit); continue; }
+    // 'Session' is the cost of the hidden Claude Code itself, always zero.
+    if (tabs < 0 || /^(Session$|Total cost:|Estimated cost:)/.test(block[0].trim())) continue;
+    (out.limits.length > 0 ? out.below : out.above).push(toNotice(block));
   }
-
-  // breakdown
-  const head = lines.findIndex((l) => /^What's contributing to your usage\?/i.test(l.trim()));
   if (head < 0) return out;
-  const body = lines.slice(head + 1);
-  if (body.some((l) => /Scanning local sessions/i.test(l))) { out.scanning = true; return out; }
 
-  const tips: UsageTip[] = [];
-  const groups: UsageGroup[] = [];
-  let current: UsageGroup | null = null;
-  let lastTip: UsageTip | null = null;
-  let started = false;
-  for (const raw of body) {
-    const t = raw.trim();
-    if (/^d to day\b/i.test(t) || /^Usage credits\b/i.test(t)) break;
-    const group = GROUP_TITLES.find((g) => new RegExp(`^${g}\\s+% of usage$`, 'i').test(t));
-    if (group) { current = { title: group, items: [] }; groups.push(current); lastTip = null; started = true; continue; }
-    if (!t) { lastTip = null; continue; }
-    if (current) {
-      const row = /^(.+?)\s+(\d{1,3})%$/.exec(t);
-      if (row) current.items.push({ name: row[1].trim(), percent: Number(row[2]) });
+  const body = lines.slice(head);
+  out.scanning = body.some((l) => /Scanning local sessions/i.test(l));
+  const b: UsageBreakdown = { title: body[0].trim(), lines: [], tips: [], groups: [] };
+  for (const block of toBlocks(body.slice(1))) {
+    const group = GROUP_HEAD.exec(block[0].trim());
+    if (group) {
+      const items = block.slice(1).flatMap((l) => {
+        const row = /^(.+?)\s+(\d{1,3})%$/.exec(l.trim());
+        return row ? [{ name: row[1], percent: Number(row[2]) }] : [];
+      });
+      b.groups.push({ title: group[1], items });
       continue;
     }
-    const tip = /^(\d{1,3})%\s+(.+)$/.exec(t);
-    if (tip) { lastTip = { percent: Number(tip[1]), text: tidyTip(tip[2]) }; tips.push(lastTip); started = true; continue; }
-    // a tip that wrapped onto a second row: indented text with no percent
-    if (lastTip && /^\s/.test(raw) && !/^Last\s/i.test(t)) { lastTip.text = tidyTip(lastTip.text + ' ' + t); }
+    if (/^\s*\d{1,3}%\s/.test(block[0])) {
+      for (const l of block) {
+        const tip = /^(\d{1,3})%\s+(.+)$/.exec(l.trim());
+        if (tip) b.tips.push({ percent: Number(tip[1]), text: tip[2] });
+        else b.tips[b.tips.length - 1].text += ' ' + l.trim(); // a tip that wrapped onto a second row
+      }
+      continue;
+    }
+    if (/Scanning local sessions/i.test(block[0])) continue;
+    // Text before the tips introduces them. Text after them, or a titled block, stands on its own.
+    if (b.tips.length === 0 && b.groups.length === 0 && block.length === 1) b.lines.push(...unwrap(block));
+    else out.below.push(toNotice(block));
   }
-  if (started) out.breakdown = { tips, groups };
+  if (!out.scanning && (b.tips.length > 0 || b.groups.length > 0)) out.breakdown = b;
   return out;
 }
 

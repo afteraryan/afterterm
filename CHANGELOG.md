@@ -8,6 +8,10 @@ What changed for the person using afterterm, release by release. Each release li
 
 - **The usage card shows the current session and the week's limit again.** Claude Code changed how it writes these two lines, so the card showed only the Fable limit.
 
+### Changed
+
+- **The usage card now shows what Claude Code's `/usage` shows, in the same words.** Offers such as 2x usage, notes on a limit, how much of its time has passed and the usage credits all appear, and so will most things Claude Code adds later.
+
 ## 0.23.1 (2026-12-10)
 
 ### Fixed

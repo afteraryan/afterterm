@@ -2,7 +2,7 @@
 //   node src/renderer/usageView.test.ts
 // Exits 0 if all pass, 1 on any failure.
 
-import { BIG_NUMBER, EXPECTED_LIMITS, breakdownPhase, failText, isBigNumber, isReading, limitTone, limitsPhase, pendingLimitRows } from './usageView.ts';
+import { BIG_NUMBER, EXPECTED_LIMITS, breakdownPhase, failText, isBigNumber, isReading, limitTone, limitsPhase, pendingLimitRows, splitLinks } from './usageView.ts';
 import type { UsageState } from '../usage-screen.ts';
 
 let pass = 0, fail = 0;
@@ -11,9 +11,9 @@ function check(name: string, cond: boolean, detail = '') {
   else { console.log(`  FAIL  ${name}${detail ? '  (' + detail + ')' : ''}`); fail++; }
 }
 
-const limits = [{ id: 'session', label: 'Current session', percent: 4, reset: 'Resets at 3:20 AM' }];
+const limits = [{ id: 'session', title: 'Current session', tag: null, percent: 4, marker: null, lines: ['Resets 3:20am'] }];
 const state = (p: Partial<UsageState>): UsageState => ({ status: 'idle', usage: null, updated: null, error: null, ...p });
-const withUsage = (breakdown: boolean, scanning = false) => ({ limits, breakdown: breakdown ? { tips: [], groups: [] } : null, scanning });
+const withUsage = (breakdown: boolean, scanning = false) => ({ limits, breakdown: breakdown ? { title: '', lines: [], tips: [], groups: [] } : null, scanning, above: [], below: [] });
 
 console.log('\nusageView: bar tones and big numbers\n');
 {
@@ -40,8 +40,8 @@ console.log('\nusageView: the limits phase\n');
 
 console.log('\nusageView: skeleton rows kept while limits arrive\n');
 {
-  const two = { limits: [limits[0], { ...limits[0], id: 'week' }], breakdown: null, scanning: true };
-  const three = { limits: [limits[0], { ...limits[0], id: 'week' }, { ...limits[0], id: 'week-fable' }], breakdown: null, scanning: true };
+  const two = { limits: [limits[0], { ...limits[0], id: 'week' }], breakdown: null, scanning: true, above: [], below: [] };
+  const three = { limits: [limits[0], { ...limits[0], id: 'week' }, { ...limits[0], id: 'week-fable' }], breakdown: null, scanning: true, above: [], below: [] };
   check('three limits are expected', EXPECTED_LIMITS === 3);
   check('no state yet keeps three skeleton rows', pendingLimitRows(null) === 3);
   check('loading with nothing keeps three', pendingLimitRows(state({ status: 'loading' })) === 3);
@@ -68,6 +68,14 @@ console.log('\nusageView: reading and failing\n');
   check('no state is not reading', isReading(null) === false);
   check('not installed says so', failText('not-installed') === 'Claude Code was not found');
   check('anything else is one plain line', failText('timeout') === "Couldn't read usage" && failText(null) === "Couldn't read usage");
+}
+
+console.log('\nusageView: addresses in the text\n');
+{
+  const urls = (t: string) => JSON.stringify(splitLinks(t).filter((p) => p.url).map((p) => p.url));
+  check('an address with no https is a link, its full stop is not', urls('by Dec 24 at clau.de/reset. Terms: clau.de/2x-terms') === '["https://clau.de/reset","https://clau.de/2x-terms"]', urls('by Dec 24 at clau.de/reset. Terms: clau.de/2x-terms'));
+  check('the parts make the text again', splitLinks('a clau.de/x b').map((p) => p.text).join('') === 'a clau.de/x b');
+  check('a command, a folder and a time zone are not links', urls('run /clear · D:\\work\\a.md · src/a.ts/b · (Asia/Kolkata)') === '[]', urls('run /clear · D:\\work\\a.md · src/a.ts/b · (Asia/Kolkata)'));
 }
 
 console.log(`\n${pass} passed, ${fail} failed\n`);

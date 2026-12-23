@@ -2,17 +2,18 @@
 // bottom of the rail or with Ctrl+Shift+U. Nothing is read until it opens (main starts a hidden
 // Claude Code, see src/usage-reader.ts). Two tabs: Limits (the bars, which arrive first) and
 // Breakdown (what is using the limits, which arrives a few seconds later). Designed with Aryan on
-// 2026-11-13 against docs/mockups/usage-card.html: no explanatory text anywhere, a skeleton on
+// 2026-11-13 against docs/mockups/usage-card.html; since 2026-12-23 (AFT-165) every word in it is
+// Claude Code's own, so what Claude Code adds to /usage shows here too. A skeleton on
 // every read (a refresh included: main clears the old numbers when a read starts), and motion on the
 // resize, the tab change and the values arriving.
 //
 // The card keeps its elements in place (no rebuild per update), so the height, the tab highlight and
 // the bars can animate between states instead of jumping.
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { UsageState } from '../../../usage-screen';
+import type { UsageNotice, UsageState } from '../../../usage-screen';
 import { IconRestart, IconX } from '../Icons';
 import { MascotSad } from './MascotSad';
-import { breakdownPhase, failText, isBigNumber, isReading, limitTone, limitsPhase, pendingLimitRows } from '../../usageView';
+import { breakdownPhase, failText, isBigNumber, isReading, limitTone, limitsPhase, pendingLimitRows, splitLinks } from '../../usageView';
 import './UsageCard.css';
 
 type TabId = 'limits' | 'breakdown';
@@ -24,7 +25,7 @@ function Sk({ w, h }: { w: number; h?: number }) {
 }
 
 /** A bar that grows from empty when it first appears, then follows the value. */
-function Bar({ percent, index }: { percent: number; index: number }) {
+function Bar({ percent, marker, index }: { percent: number; marker: number | null; index: number }) {
   const [on, setOn] = useState(false);
   useEffect(() => {
     let b = 0;
@@ -37,6 +38,27 @@ function Bar({ percent, index }: { percent: number; index: number }) {
         className={'u-fill ' + limitTone(percent)}
         style={{ width: on ? `${percent}%` : '0%', transitionDelay: `${index * 90}ms` }}
       />
+      {marker !== null && <i className="u-mark" style={{ left: `${marker}%` }} />}
+    </div>
+  );
+}
+
+/** Claude Code's own words, with the addresses in them (clau.de/2x-terms) as links. */
+function Words({ text }: { text: string }) {
+  return (
+    <>
+      {splitLinks(text).map((p, i) => p.url
+        ? <a key={i} href={p.url} onClick={e => { e.preventDefault(); window.afterterm.shell.openExternal(p.url!); }}>{p.text}</a>
+        : p.text)}
+    </>
+  );
+}
+
+function Notice({ n }: { n: UsageNotice }) {
+  return (
+    <div className="u-note u-rv">
+      <span className="u-name"><Words text={n.title} /></span>
+      {n.lines.map((l, i) => <span className="u-sub" key={i}><Words text={l} /></span>)}
     </div>
   );
 }
@@ -47,25 +69,30 @@ function LimitsPane({ s }: { s: UsageState | null }) {
   // Rows still to come stay as skeletons, so the card keeps its height while the limits arrive.
   const pending = Array.from({ length: pendingLimitRows(s) }, (_x, i) => (
     <div className="u-row" key={`sk-${i}`}>
-      <div><Sk w={110} /><span className="u-sub"><Sk w={96} h={9} /></span></div>
+      <div className="u-top"><Sk w={130} /><Sk w={52} /></div>
       <div className="u-trk" />
-      <div className="u-pct"><Sk w={46} /></div>
+      <span className="u-sub"><Sk w={190} h={9} /></span>
     </div>
   ));
   if (phase === 'skeleton') return <>{pending}</>;
+  const u = s!.usage!;
   return (
     <>
-      {s!.usage!.limits.map((l, i) => (
+      {u.above.map(n => <Notice n={n} key={n.title} />)}
+      {u.limits.map((l, i) => (
         <div className="u-row" key={l.id} data-limit={l.id}>
-          <div>
-            <span className="u-name">{l.label}</span>
-            <span className="u-sub u-rv" style={{ animationDelay: `${i * 80}ms` }}>{l.reset}</span>
+          <div className="u-top">
+            <span className="u-name">{l.title}{l.tag && <> · <b>{l.tag}</b></>}</span>
+            <span className="u-pct u-rv" style={{ animationDelay: `${i * 80 + 60}ms` }}>{l.percent}% used</span>
           </div>
-          <Bar percent={l.percent} index={i} />
-          <div className="u-pct u-rv" style={{ animationDelay: `${i * 80 + 60}ms` }}>{l.percent}% used</div>
+          <Bar percent={l.percent} marker={l.marker} index={i} />
+          {l.lines.map((t, j) => (
+            <span className="u-sub u-rv" key={j} style={{ animationDelay: `${i * 80}ms` }}><Words text={t} /></span>
+          ))}
         </div>
       ))}
       {pending}
+      {u.below.map(n => <Notice n={n} key={n.title} />)}
     </>
   );
 }
@@ -109,11 +136,12 @@ function BreakdownPane({ s }: { s: UsageState | null }) {
   const b = s!.usage!.breakdown!;
   return (
     <div className="u-bd">
-      <div className="u-hd u-rv">Contributing to your usage</div>
+      <div className="u-hd u-rv">{b.title}</div>
+      {b.lines.map((l, i) => <span className="u-sub u-rv" key={i}><Words text={l} /></span>)}
       {b.tips.map((t, i) => (
         <div className="u-tp u-rv" key={i} style={{ animationDelay: `${60 + i * 55}ms` }}>
           <span className={'u-n' + (isBigNumber(t.percent) ? ' hi' : '')}>{t.percent}%</span>
-          <span>{t.text}</span>
+          <span className="u-tip"><Words text={t.text} /></span>
         </div>
       ))}
       {b.groups.length > 0 && (

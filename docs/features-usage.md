@@ -15,11 +15,22 @@ Claude Code has no documented way to ask for plan usage. Options looked at on 20
 
 ## How it works
 
-- `src/usage-screen.ts` (pure, unit-tested): turns the rows of the `/usage` screen into limits, tips and groups, tidies the text (time zone dropped, folder paths shortened), and decides what to type next from the screen (`readerStep`).
+- `src/usage-screen.ts` (pure, unit-tested): turns the rows of the `/usage` screen into limits, notices, tips and groups, and decides what to type next from the screen (`readerStep`).
 - `src/usage-reader.ts` (main): starts Claude Code in a pseudo-terminal in `<userData>\usage-reader`, renders it with `@xterm/headless`, answers the trust question once, types `/usage`, publishes the limits as soon as the screen has settled for two ticks, publishes the breakdown when "Scanning local sessions" is gone, and always kills the process tree. One run at a time, a fresh read on every open and every refresh (no cache), 45 seconds at most.
 - `usage:read`, `usage:state` and `usage:update` carry the state to the renderer; Ctrl+Shift+U arrives as the `usage` shortcut.
 - `src/renderer/usageView.ts` (pure, unit-tested): bar colours (blue, yellow from 75%, red from 90%), the 50% "big number" line, which phase each tab is in.
 - `components/UsageCard`: the card. Its elements stay in place between updates so the height, the tab highlight and the bars can animate.
+
+## The card shows what Claude Code shows (Aryan, 2026-12-23, AFT-165)
+
+Claude Code 2.1.356 wrote "Current session · 2x" during a holiday offer. The parser looked for the exact old titles, so the card lost two of its three limits. Aryan's rule since then: show exactly what Claude Code shows, and be flexible about what it adds.
+
+- The parser knows the shape of the screen, not the wording: blocks split by blank lines, a line ending "51% used" makes the block a limit, "% of usage" starts a list, anything else is a notice shown above or below the limits. A new limit, note or block shows with no code change.
+- Text is kept word for word. This replaces the renamed titles ("This week"), the tidied reset time and the "no explanatory text" decision below.
+- The white mark on a bar is Claude Code's own `┃`: how much of the limit's time has passed.
+- Left out: the hidden session's own cost (always zero), the drawing at the top, the row of keys at the bottom.
+- What still needs code: a change of shape, such as "used" becoming another word.
+- Screenshots: `docs/screenshots/aft-165-usage-as-claude-shows-it/`.
 
 ## Decisions (Aryan, 2026-11-13)
 
