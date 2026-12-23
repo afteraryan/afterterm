@@ -59,3 +59,16 @@ export function isReading(s: UsageState | null): boolean {
 export function failText(error: UsageError | null): string {
   return error === 'not-installed' ? 'Claude Code was not found' : "Couldn't read usage";
 }
+
+/** Text split into plain parts and addresses ('clau.de/reset', with or without https). */
+export function splitLinks(text: string): { text: string; url: string | null }[] {
+  const out: { text: string; url: string | null }[] = [];
+  let at = 0;
+  for (const m of text.matchAll(/(?<![\w\\/.@-])(?:https:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}\/[^\s()·]*[\w/]/gi)) {
+    if (m.index > at) out.push({ text: text.slice(at, m.index), url: null });
+    out.push({ text: m[0], url: /^https:/i.test(m[0]) ? m[0] : `https://${m[0]}` });
+    at = m.index + m[0].length;
+  }
+  if (at < text.length) out.push({ text: text.slice(at), url: null });
+  return out;
+}

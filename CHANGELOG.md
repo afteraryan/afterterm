@@ -2,6 +2,18 @@
 
 What changed for the person using afterterm, release by release. Each release lists what was added and changed by area, then what was fixed. Every fixed bug, with the PR it landed in, is also in `docs/bugs-fixed.md`. Code-level detail lives in the commit history, `docs/phases-01-projects-and-threads.md` and `CLAUDE.md`.
 
+## 0.23.2 (2026-12-23)
+
+### Fixed
+
+- **The usage card, opened from the gauge at the bottom left, shows every Claude limit again.** Claude Code changed the wording on its own usage screen, and the card was left with only the Fable limit.
+
+### Changed
+
+- **The usage card now shows the same text as Claude Code's `/usage` screen.**
+  - Offers appear too, such as the current 2x usage, with links that open in the browser.
+  - A white mark on each bar shows how much of that limit's time has passed.
+
 ## 0.23.1 (2026-12-10)
 
 ### Fixed
