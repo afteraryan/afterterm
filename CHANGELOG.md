@@ -2,6 +2,12 @@
 
 What changed for the person using afterterm, release by release. Each release lists what was added and changed by area, then what was fixed. Every fixed bug, with the PR it landed in, is also in `docs/bugs-fixed.md`. Code-level detail lives in the commit history, `docs/phases-01-projects-and-threads.md` and `CLAUDE.md`.
 
+## 0.23.3 (2026-12-23)
+
+### Changed
+
+- **The usage card keeps working when Claude Code redesigns its usage screen.** If afterterm cannot recognise any limit, the card now shows all of Claude Code's text on one page. Before, it only said "Couldn't read usage".
+
 ## 0.23.2 (2026-12-23)
 
 ### Fixed

@@ -52,6 +52,8 @@ export type ParsedUsage = {
   breakdown: UsageBreakdown | null;
   /** True while the screen still says "Scanning local sessions". */
   scanning: boolean;
+  /** The whole screen as text, set by the reader only when no limit could be recognised (AFT-166). */
+  text?: string;
 };
 
 export type UsageStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -173,6 +175,23 @@ export function parseUsageScreen(rows: readonly string[]): ParsedUsage {
   }
   if (!out.scanning && (b.tips.length > 0 || b.groups.length > 0)) out.breakdown = b;
   return out;
+}
+
+/**
+ * Everything Claude Code wrote under its tabs, as it stands on the screen: what the card shows when no
+ * limit is recognised (AFT-166). Only drawings and the row of keys are left out. Should the row of tabs
+ * be gone too, it starts under the typed /usage, or else at the top.
+ */
+export function usageText(rows: readonly string[]): string {
+  const all = rows.map((r) => r.trimEnd());
+  let from = all.findIndex((l) => /^\s*Settings\s+Status\b/.test(l));
+  if (from < 0) from = all.map((l) => /^\s*[❯>]\s*\/usage$/.test(l)).lastIndexOf(true);
+  const lines = all.slice(from + 1)
+    // a bar with no number on its row is kept; braille art and ruled lines are not
+    .map((l) => (/[\p{L}\p{N}█]/u.test(l) && !KEYS.test(l.trim()) ? l : ''));
+  const used = lines.filter(Boolean);
+  const indent = Math.min(...used.map((l) => l.search(/\S/)));
+  return used.length === 0 ? '' : lines.map((l) => l.slice(indent)).join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
 }
 
 export type ReaderStage = 'start' | 'typed' | 'running';

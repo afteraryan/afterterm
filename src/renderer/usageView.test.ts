@@ -2,7 +2,7 @@
 //   node src/renderer/usageView.test.ts
 // Exits 0 if all pass, 1 on any failure.
 
-import { BIG_NUMBER, EXPECTED_LIMITS, breakdownPhase, failText, isBigNumber, isReading, limitTone, limitsPhase, pendingLimitRows, splitLinks } from './usageView.ts';
+import { BIG_NUMBER, EXPECTED_LIMITS, breakdownPhase, failText, isBigNumber, isReading, limitTone, limitsPhase, pendingLimitRows, plainText, splitLinks } from './usageView.ts';
 import type { UsageState } from '../usage-screen.ts';
 
 let pass = 0, fail = 0;
@@ -68,6 +68,14 @@ console.log('\nusageView: reading and failing\n');
   check('no state is not reading', isReading(null) === false);
   check('not installed says so', failText('not-installed') === 'Claude Code was not found');
   check('anything else is one plain line', failText('timeout') === "Couldn't read usage" && failText(null) === "Couldn't read usage");
+}
+
+console.log('\nusageView: the whole text when no limit is recognised\n');
+{
+  const none = { limits: [], above: [], below: [], breakdown: null, scanning: false };
+  check('the text is shown when there is no limit', plainText(state({ status: 'ready', usage: { ...none, text: 'All of it' } })) === 'All of it');
+  check('never when a limit was read', plainText(state({ status: 'ready', usage: { ...withUsage(true), text: 'All of it' } })) === null);
+  check('nothing while loading', plainText(null) === null && plainText(state({ status: 'loading' })) === null);
 }
 
 console.log('\nusageView: addresses in the text\n');

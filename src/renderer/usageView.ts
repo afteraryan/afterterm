@@ -17,6 +17,11 @@ export function isBigNumber(percent: number): boolean {
   return percent >= BIG_NUMBER;
 }
 
+/** Claude Code's whole screen as text, when no limit in it could be recognised (AFT-166); else null. */
+export function plainText(s: UsageState | null): string | null {
+  return s?.usage && s.usage.limits.length === 0 && s.usage.text ? s.usage.text : null;
+}
+
 /** 'skeleton' until the first limits arrive, 'failed' when a read ended with none, else 'ready'. */
 export function limitsPhase(s: UsageState | null): 'skeleton' | 'ready' | 'failed' {
   if (s && s.usage && s.usage.limits.length > 0) return 'ready';

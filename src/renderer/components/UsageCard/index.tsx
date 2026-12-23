@@ -13,7 +13,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { UsageNotice, UsageState } from '../../../usage-screen';
 import { IconRestart, IconX } from '../Icons';
 import { MascotSad } from './MascotSad';
-import { breakdownPhase, failText, isBigNumber, isReading, limitTone, limitsPhase, pendingLimitRows, splitLinks } from '../../usageView';
+import { breakdownPhase, failText, isBigNumber, isReading, limitTone, limitsPhase, pendingLimitRows, plainText, splitLinks } from '../../usageView';
 import './UsageCard.css';
 
 type TabId = 'limits' | 'breakdown';
@@ -64,6 +64,8 @@ function Notice({ n }: { n: UsageNotice }) {
 }
 
 function LimitsPane({ s }: { s: UsageState | null }) {
+  const text = plainText(s);
+  if (text) return <pre className="u-text u-rv"><Words text={text} /></pre>;
   const phase = limitsPhase(s);
   if (phase === 'failed') return <p className="u-fail">{failText(s?.error ?? null)}</p>;
   // Rows still to come stay as skeletons, so the card keeps its height while the limits arrive.
@@ -165,7 +167,10 @@ function BreakdownPane({ s }: { s: UsageState | null }) {
 
 export function UsageCard({ onClose }: { onClose: () => void }) {
   const [s, setS] = useState<UsageState | null>(null);
-  const [tab, setTab] = useState<TabId>('limits');
+  const [picked, setTab] = useState<TabId>('limits');
+  // The whole screen as text is one page: no tabs, and a wider card so its lines do not wrap (AFT-166).
+  const text = plainText(s) !== null;
+  const tab: TabId = text ? 'limits' : picked;
   const [closing, setClosing] = useState(false);
   const [height, setHeight] = useState<number | null>(null);
   const [still, setStill] = useState(true);
@@ -233,7 +238,7 @@ export function UsageCard({ onClose }: { onClose: () => void }) {
     if (!seg || !th || !btn) return;
     th.style.width = `${btn.offsetWidth}px`;
     th.style.transform = `translateX(${btn.offsetLeft}px)`;
-  }, [tab]);
+  }, [tab, text]);
 
   const reading = isReading(s);
   const refresh = () => { if (!reading) void window.afterterm.usage.read().then(setS); };
@@ -242,7 +247,7 @@ export function UsageCard({ onClose }: { onClose: () => void }) {
     <div className={'modal-overlay u-scrim' + (closing ? ' out' : '')} data-usage-card="" onMouseDown={requestClose}>
       <div
         ref={cardRef}
-        className="u-card"
+        className={'u-card' + (text ? ' wide' : '')}
         role="dialog"
         aria-label="Usage"
         tabIndex={-1}
@@ -250,7 +255,7 @@ export function UsageCard({ onClose }: { onClose: () => void }) {
       >
         <div className="u-head">
           <h2>Usage</h2>
-          <div className="u-seg" role="tablist" ref={segRef}>
+          <div className="u-seg" role="tablist" ref={segRef} hidden={text}>
             <span className="u-th" ref={thumbRef} />
             <button role="tab" data-tab="limits" aria-selected={tab === 'limits'} className={tab === 'limits' ? 'on' : ''} onClick={() => setTab('limits')}>Limits</button>
             <button role="tab" data-tab="breakdown" aria-selected={tab === 'breakdown'} className={tab === 'breakdown' ? 'on' : ''} onClick={() => setTab('breakdown')}>Breakdown</button>

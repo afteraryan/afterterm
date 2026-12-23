@@ -5,7 +5,7 @@
 // The fixtures are rows of the screen of a real Claude Code 2.1.322 (Max plan), captured on
 // 2026-11-12 through a pseudo-terminal, so the parser is tested against what Claude Code draws.
 
-import { parseUsageScreen, readerStep } from './usage-screen.ts';
+import { parseUsageScreen, readerStep, usageText } from './usage-screen.ts';
 
 let pass = 0, fail = 0;
 function check(name: string, cond: boolean, detail = '') {
@@ -131,6 +131,17 @@ console.log('\nusage-screen: what Claude Code adds is shown as it is\n');
   check('still scanning, nothing below', p.scanning && p.breakdown === null && p.below.length === 0, show(p.below));
   const future = parseUsageScreen(['  Settings  Status   Config   Usage', '', '  Monthly pool · shared', '  ██   12% used', '  Renews on Friday', '  A second line', '', '  Something new', '  With its own text']);
   check('a limit, a note and a block never seen before', show([future.limits[0]?.title, future.limits[0]?.tag, future.limits[0]?.lines, future.below]) === show(['Monthly pool', 'shared', ['Renews on Friday', 'A second line'], [{ title: 'Something new', lines: ['With its own text'] }]]), show(future));
+}
+
+console.log('\nusage-screen: the whole screen as text\n');
+{
+  const t = usageText(OFFER);
+  check('it starts under the tabs, without the drawing', t.startsWith('Session\nEstimated cost:         $0.0000\n'), t.slice(0, 80));
+  check('every line with words is there, in order', OFFER.slice(7, -1).filter((l) => l.trim()).every((l) => t.includes(l.trim())), t);
+  check('the row of keys is not', !/esc to close/.test(t) && t.endsWith('Scanning local sessions…'), t.slice(-60));
+  check('no run of blank lines', !/\n\n\n/.test(t));
+  check('no tabs: it starts under the typed /usage', usageText(['Claude Code v3', '❯ /usage', '────', '  Plan', '    65% left']) === 'Plan\n  65% left', show(usageText(['Claude Code v3', '❯ /usage', '────', '  Plan', '    65% left'])));
+  check('an empty screen gives no text', usageText([]) === '' && usageText(['', '  ⠑⠒⠤']) === '');
 }
 
 console.log('\nusage-screen: the breakdown while it scans\n');

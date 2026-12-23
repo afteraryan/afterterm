@@ -6,6 +6,7 @@
 // Claude Code cannot be started: the reader must report it, and the next read must try again. (Until
 // AFT-88 a failed start left the reader believing a run was still going, and every later read did nothing.)
 
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { cleanEnv, createUsageReader } from './usage-reader.ts';
@@ -51,6 +52,31 @@ async function main() {
     await wait(300);
     check('a third read still tries again', seen.length > mid);
     check('the second try went through loading first', seen.slice(before).some((s) => s.status === 'loading'));
+  }
+
+  console.log('\nusage-reader: a Claude Code whose /usage has no limit afterterm knows (AFT-166)\n');
+  {
+    // A stand-in that draws the prompt, the slash menu and then a reworded screen.
+    fs.mkdirSync(scratch, { recursive: true });
+    const script = path.join(scratch, 'fake-claude.mjs');
+    fs.writeFileSync(script, `
+      const draw = (rows) => process.stdout.write('\\x1b[2J\\x1b[H' + rows.join('\\r\\n'));
+      process.stdin.setRawMode?.(true);
+      draw(['Claude Code v9', '> Try "fix the bug"']);
+      process.stdin.on('data', (d) => {
+        if (String(d).includes('/usage')) draw(['> /usage', '  /usage      Show usage']);
+        else if (String(d).includes('\\r')) draw(['> /usage', '  Settings  Status   Config   Usage', '', '  Weekly allowance', '  65% left', '', '  Something new', '', '  Esc to cancel']);
+      });
+      setTimeout(() => {}, 60000);
+    `);
+    const fake = path.join(scratch, 'fake-claude.cmd');
+    fs.writeFileSync(fake, `@"${process.execPath}" "${script}"\r\n`);
+    const reader = createUsageReader({ cwd: scratch, findClaudePath: () => fake, onChange: () => {}, textAfterMs: 1000 });
+    reader.read();
+    for (let i = 0; i < 60 && reader.state().status === 'loading'; i++) await wait(250);
+    const s = reader.state();
+    check('the read ends without an error', s.status === 'ready' && s.error === null, JSON.stringify(s));
+    check('with the whole text and no limits', s.usage?.limits.length === 0 && s.usage.text === 'Weekly allowance\n65% left\n\nSomething new', JSON.stringify(s.usage));
   }
 
   console.log('\nusage-reader: no Claude Code installed at all\n');
