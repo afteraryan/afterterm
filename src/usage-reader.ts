@@ -26,7 +26,7 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { parseUsageScreen, readerStep, type ParsedUsage, type ReaderStage, type UsageError, type UsageState } from './usage-screen.ts';
+import { parseUsageScreen, readerStep, usageText, type ParsedUsage, type ReaderStage, type UsageError, type UsageState } from './usage-screen.ts';
 
 export type { UsageError, UsageState, UsageStatus } from './usage-screen.ts';
 
@@ -41,6 +41,8 @@ const TICK_MS = 250;
 const RUN_TIMEOUT_MS = 45_000;
 /** With the limits on screen but no breakdown, give the scan this long before settling. */
 const BREAKDOWN_GRACE_MS = 25_000;
+/** With /usage open this long and no limit recognised, the card gets the screen's text instead (AFT-166). */
+const TEXT_AFTER_MS = 12_000;
 
 /** Environment for the hidden Claude Code: the user's own, minus anything that says "inside afterterm or another Claude". */
 export function cleanEnv(env: NodeJS.ProcessEnv): Record<string, string> {
@@ -81,6 +83,7 @@ function startRun(
   cwd: string,
   onUpdate: (u: ParsedUsage) => void,
   onDone: (err: UsageError | null) => void,
+  textAfterMs: number,
 ): Run {
   let finished = false;
   let proc: pty.IPty | null = null;
@@ -90,6 +93,8 @@ function startRun(
   let stage: ReaderStage = 'start';
   let typedAt = 0;
   let limitsAt = 0;
+  let runningAt = 0;
+  let seenText = '';
   let last = '';
   let seen = '';
 
@@ -130,7 +135,10 @@ function startRun(
       if (process.env.AFTERTERM_HARNESS === '1') {
         console.log(`[usage] timeout in stage "${stage}"; screen:\n` + screen.filter((r) => r.trim()).join('\n'));
       }
-      finish('timeout');
+      // /usage is open but nothing in it was recognised: its text is still better than an error.
+      const shown = stage === 'running' && !limitsAt ? usageText(screen) : '';
+      if (shown) onUpdate({ ...parseUsageScreen(screen), text: shown });
+      finish(shown ? null : 'timeout');
       return;
     }
 
@@ -140,6 +148,7 @@ function startRun(
       if (step.send !== null) proc.write(step.send);
       if (step.stage === 'typed' && stage !== 'typed') typedAt = now;
       stage = step.stage;
+      if (stage === 'running') runningAt = now;
       if (stage === 'typed' && now - typedAt > 8000) finish('unreadable');
       return;
     }
@@ -155,6 +164,18 @@ function startRun(
       if (settled && key !== last) { last = key; onUpdate(parsed); }
       if (settled && !parsed.scanning && parsed.breakdown) { finish(null); return; }
       if (now - limitsAt > BREAKDOWN_GRACE_MS) finish(null);
+      return;
+    }
+
+    // No limit recognised. Claude Code may only be slow, so wait, and then only take a screen that has
+    // stopped changing and is not still loading.
+    if (now - runningAt < textAfterMs) return;
+    const shown = usageText(screen);
+    const still = shown === seenText;
+    seenText = shown;
+    if (shown && still && !/\b(loading|scanning)\b/i.test(shown)) {
+      onUpdate({ ...parsed, text: shown });
+      finish(null);
     }
   }, TICK_MS);
 
@@ -176,6 +197,8 @@ export function createUsageReader(opts: {
   onChange: (s: UsageState) => void;
   now?: () => number;
   findClaudePath?: () => string | null;
+  /** For the tests: how long to wait for a limit before settling for the text. */
+  textAfterMs?: number;
 }): UsageReader {
   const now = opts.now ?? Date.now;
   const find = opts.findClaudePath ?? findClaude;
@@ -207,6 +230,7 @@ export function createUsageReader(opts: {
           if (err && !(state.usage && state.usage.limits.length > 0)) set({ status: 'error', error: err });
           else set({ status: 'ready', error: null, updated: now() });
         },
+        opts.textAfterMs ?? TEXT_AFTER_MS,
       );
       if (!over) run = handle;
       return state;

@@ -25,6 +25,12 @@
   animation: u-card-in .26s var(--ease) both;
 }
 
+/* Claude Code's whole screen as text (AFT-166): its lines are up to 108 characters wide. */
+.u-card.wide { width: min(830px, 100%); }
+.u-card.wide .u-pane { max-height: calc(100vh - 140px); }
+.u-seg[hidden] { display: none; }
+.u-text { margin: 4px 0 0; font: 12px/1.5 'Cascadia Mono', Consolas, monospace; color: #d6d6d6; white-space: pre-wrap; overflow-wrap: anywhere; }
+
 /* The card takes focus when it opens so Escape works. theme.css draws a ring on any [tabindex]
    element that is focus-visible, which after Ctrl+Shift+U (keyboard mode) showed a box around the
    whole card; this rule is more specific than that one. */

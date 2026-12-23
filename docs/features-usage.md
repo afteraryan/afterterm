@@ -29,7 +29,7 @@ Claude Code 2.1.356 wrote "Current session · 2x" during a holiday offer. The pa
 - Text is kept word for word. This replaces the renamed titles ("This week"), the tidied reset time and the "no explanatory text" decision below.
 - The white mark on a bar is Claude Code's own `┃`: how much of the limit's time has passed.
 - Left out: the hidden session's own cost (always zero), the drawing at the top, the row of keys at the bottom.
-- What still needs code: a change of shape, such as "used" becoming another word.
+- When no limit is recognised (a change of shape, such as "4% used" becoming "96% left"), the card shows the whole screen as plain text (AFT-166, 0.23.3): one page, no tabs, `usageText` in `src/usage-screen.ts`. The reader waits 12 seconds after opening `/usage`, then takes a screen that has stopped changing and does not say loading or scanning; at the 45 second limit it takes whatever is there. "Couldn't read usage" is left for a Claude Code that never gets as far as `/usage`.
 - Screenshots: `docs/screenshots/aft-165-usage-as-claude-shows-it/`.
 
 ## Decisions (Aryan, 2026-11-13)
